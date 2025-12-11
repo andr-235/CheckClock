@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="CheckClock.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock
+            Text="Настройки"
+            Style="{ThemeResource TitleTextBlockStyle}"
+            Margin="0,0,0,24" />
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="24">
+                <Border
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    CornerRadius="8"
+                    Padding="24">
+                    <StackPanel Spacing="16">
+                        <TextBlock
+                            Text="Резервное копирование"
+                            Style="{ThemeResource SubtitleTextBlockStyle}" />
+
+                        <ToggleSwitch
+                            Header="Автоматическое резервное копирование"
+                            IsOn="{Binding AutoBackupEnabled, Mode=TwoWay}" />
+
+                        <StackPanel
+                            Orientation="Horizontal"
+                            Spacing="8"
+                            Visibility="{Binding AutoBackupEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <TextBlock
+                                Text="Интервал (дней):"
+                                VerticalAlignment="Center" />
+                            <NumberBox
+                                Value="{Binding AutoBackupDays, Mode=TwoWay}"
+                                Minimum="1"
+                                Maximum="30"
+                                SpinButtonPlacementMode="Inline"
+                                Width="100" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button
+                                Content="Создать резервную копию"
+                                Command="{Binding CreateBackupCommand}" />
+                            <Button
+                                Content="Восстановить из резервной копии"
+                                Command="{Binding RestoreBackupCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    CornerRadius="8"
+                    Padding="24">
+                    <StackPanel Spacing="16">
+                        <TextBlock
+                            Text="Норма рабочих часов"
+                            Style="{ThemeResource SubtitleTextBlockStyle}" />
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Норма часов в день:" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <NumberBox
+                                    Header="Часы"
+                                    Value="{Binding DailyWorkHoursHours, Mode=TwoWay}"
+                                    Minimum="0"
+                                    Maximum="24"
+                                    SpinButtonPlacementMode="Inline"
+                                    Width="120" />
+                                <NumberBox
+                                    Header="Минуты"
+                                    Value="{Binding DailyWorkHoursMinutes, Mode=TwoWay}"
+                                    Minimum="0"
+                                    Maximum="59"
+                                    SpinButtonPlacementMode="Inline"
+                                    Width="120" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Норма часов в неделю:" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <NumberBox
+                                    Header="Часы"
+                                    Value="{Binding WeeklyWorkHoursHours, Mode=TwoWay}"
+                                    Minimum="0"
+                                    Maximum="168"
+                                    SpinButtonPlacementMode="Inline"
+                                    Width="120" />
+                                <NumberBox
+                                    Header="Минуты"
+                                    Value="{Binding WeeklyWorkHoursMinutes, Mode=TwoWay}"
+                                    Minimum="0"
+                                    Maximum="59"
+                                    SpinButtonPlacementMode="Inline"
+                                    Width="120" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <ToggleSwitch
+                            Header="Уведомления о переработке"
+                            IsOn="{Binding OvertimeNotificationEnabled, Mode=TwoWay}" />
+
+                        <StackPanel
+                            Spacing="8"
+                            Visibility="{Binding OvertimeNotificationEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <TextBlock Text="Порог переработки (%):" />
+                            <Slider
+                                Value="{Binding OvertimeThreshold, Mode=TwoWay}"
+                                Minimum="0"
+                                Maximum="100"
+                                TickFrequency="5"
+                                TickPlacement="BottomRight"
+                                StepFrequency="1" />
+                            <TextBlock HorizontalAlignment="Center">
+                                <Run Text="{Binding OvertimeThreshold, Mode=OneWay}" />
+                                <Run Text="%" />
+                            </TextBlock>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>
+
