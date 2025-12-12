@@ -31,6 +31,21 @@ namespace CheckClock.Views
             {
                 UpdateUI();
             }
+            else if (e.PropertyName == nameof(ViewModel.Password))
+            {
+                if (PasswordBox.Password != ViewModel.Password)
+                {
+                    PasswordBox.Password = ViewModel.Password;
+                }
+            }
+        }
+
+        private void PasswordBox_PasswordChanged(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+        {
+            if (PasswordBox.Password != ViewModel.Password)
+            {
+                ViewModel.Password = PasswordBox.Password;
+            }
         }
 
         private void UpdateUI()
@@ -58,10 +73,11 @@ namespace CheckClock.Views
                 ? Visibility.Visible 
                 : Visibility.Collapsed;
 
-            ActionButton.IsEnabled = !ViewModel.IsLoading;
-            SwitchModeButton.IsEnabled = !ViewModel.IsLoading;
-            UsernameTextBox.IsEnabled = !ViewModel.IsLoading;
-            PasswordBox.IsEnabled = !ViewModel.IsLoading;
+            var isEnabled = !ViewModel.IsLoading;
+            ActionButton.IsEnabled = isEnabled;
+            SwitchModeButton.IsEnabled = isEnabled;
+            UsernameTextBox.IsEnabled = isEnabled;
+            PasswordBox.IsEnabled = isEnabled;
         }
 
         private void ViewModel_LoginSuccess(object? sender, EventArgs e)

@@ -66,27 +66,55 @@ namespace CheckClock
 
         protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
+            // #region agent log
+            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "A", location = "App.xaml.cs:67", message = "OnLaunched entry", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+            // #endregion
+
             try
             {
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "A", location = "App.xaml.cs:71", message = "Before LoadSettingsAsync", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
+
                 var configService = _serviceProvider?.GetService<IConfigurationService>();
                 if (configService != null)
                 {
                     await configService.LoadSettingsAsync();
                 }
+
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "A", location = "App.xaml.cs:77", message = "After LoadSettingsAsync", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
             }
             catch (Exception ex)
             {
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "A", location = "App.xaml.cs:81", message = "Exception in LoadSettingsAsync", data = new { ex = ex.ToString(), message = ex.Message }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
                 var logger = _serviceProvider?.GetService<Microsoft.Extensions.Logging.ILogger<App>>();
                 logger?.LogError(ex, "Ошибка при загрузке настроек");
             }
 
             try
             {
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:88", message = "Before database migration", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
+
                 var contextFactory = _serviceProvider?.GetRequiredService<IDbContextFactory<Data.CheckClockDbContext>>();
                 if (contextFactory != null)
                 {
                     await using var context = await contextFactory.CreateDbContextAsync();
+
+                    // #region agent log
+                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:95", message = "Before MigrateAsync", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                    // #endregion
+
                     await context.Database.MigrateAsync();
+
+                    // #region agent log
+                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:99", message = "After MigrateAsync", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                    // #endregion
                     
                     // Проверка и добавление колонки Category, если её нет
                     var connection = context.Database.GetDbConnection();
@@ -112,24 +140,61 @@ namespace CheckClock
                         await command.ExecuteNonQueryAsync();
                     }
 
+                    // #region agent log
+                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:115", message = "Before MigrateToMultiUserAsync", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                    // #endregion
+
                     await MigrateToMultiUserAsync(context, command);
+
+                    // #region agent log
+                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:121", message = "After MigrateToMultiUserAsync", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                    // #endregion
+
                     connection.Close();
                 }
             }
             catch (Exception ex)
             {
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:128", message = "Exception in database migration", data = new { ex = ex.ToString(), message = ex.Message, innerException = ex.InnerException?.ToString() }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
                 var logger = _serviceProvider?.GetService<Microsoft.Extensions.Logging.ILogger<App>>();
                 logger?.LogError(ex, "Ошибка при применении миграций БД");
             }
 
+            // #region agent log
+            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "E", location = "App.xaml.cs:135", message = "Before AutoBackupService start", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+            // #endregion
+
             var autoBackupService = _serviceProvider?.GetService<AutoBackupService>();
             autoBackupService?.Start();
 
-            var mainWindow = _serviceProvider?.GetRequiredService<MainWindow>();
-            if (mainWindow != null)
+            // #region agent log
+            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "E", location = "App.xaml.cs:141", message = "Before MainWindow creation", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+            // #endregion
+
+            try
             {
-                _window = mainWindow;
-                _window.Activate();
+                var mainWindow = _serviceProvider?.GetRequiredService<MainWindow>();
+                if (mainWindow != null)
+                {
+                    // #region agent log
+                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "E", location = "App.xaml.cs:148", message = "MainWindow created, before Activate", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                    // #endregion
+
+                    _window = mainWindow;
+                    _window.Activate();
+
+                    // #region agent log
+                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "E", location = "App.xaml.cs:154", message = "MainWindow activated", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                    // #endregion
+                }
+            }
+            catch (Exception ex)
+            {
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "E", location = "App.xaml.cs:160", message = "Exception in MainWindow creation/activation", data = new { ex = ex.ToString(), message = ex.Message }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
             }
         }
 

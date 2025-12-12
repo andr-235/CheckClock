@@ -37,16 +37,14 @@
                 <TextBox
                     x:Name="UsernameTextBox"
                     Header="Имя пользователя"
-                    Text="{x:Bind ViewModel.Username, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    IsEnabled="{x:Bind ViewModel.IsLoading, Mode=OneWay}"
+                    Text="{x:Bind ViewModel.Username, Mode=TwoWay}"
                     KeyDown="UsernameTextBox_KeyDown" />
 
                 <PasswordBox
                     x:Name="PasswordBox"
                     Header="Пароль"
-                    Password="{x:Bind ViewModel.Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    IsEnabled="{x:Bind ViewModel.IsLoading, Mode=OneWay}"
-                    KeyDown="PasswordBox_KeyDown" />
+                    KeyDown="PasswordBox_KeyDown"
+                    PasswordChanged="PasswordBox_PasswordChanged" />
 
                 <TextBlock
                     x:Name="ErrorMessageText"
@@ -64,16 +62,14 @@
                     x:Name="ActionButton"
                     Content="Войти"
                     Command="{x:Bind ViewModel.LoginCommand}"
-                    HorizontalAlignment="Stretch"
-                    IsEnabled="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
+                    HorizontalAlignment="Stretch" />
 
                 <Button
                     x:Name="SwitchModeButton"
                     Content="Нет аккаунта? Зарегистрироваться"
                     Command="{x:Bind ViewModel.SwitchModeCommand}"
                     Style="{ThemeResource TextBlockButtonStyle}"
-                    HorizontalAlignment="Center"
-                    IsEnabled="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
+                    HorizontalAlignment="Center" />
             </StackPanel>
         </Border>
     </Grid>

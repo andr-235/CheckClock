@@ -1,3 +1,4 @@
+using System;
 using CheckClock.ViewModels;
 using Microsoft.UI.Xaml.Controls;
 

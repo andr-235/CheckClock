@@ -60,13 +60,6 @@ namespace CheckClock
             NavigateToPage("Home");
         }
 
-        public void ShowLoginPage()
-        {
-            NavView.Visibility = Visibility.Collapsed;
-            var loginPage = _serviceProvider.GetRequiredService<Views.LoginPage>();
-            ContentFrame.Content = loginPage;
-        }
-
         private void MainWindow_Closed(object sender, WindowEventArgs args)
         {
             // #region agent log
