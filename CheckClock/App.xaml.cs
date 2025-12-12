@@ -202,13 +202,30 @@ namespace CheckClock
         {
             try
             {
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:136", message = "MigrateToMultiUserAsync entry", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
+
                 var logger = _serviceProvider?.GetService<Microsoft.Extensions.Logging.ILogger<App>>();
                 
                 command.CommandText = "SELECT COUNT(*) FROM Users";
+                
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:143", message = "Before ExecuteScalarAsync for user count", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
+
                 var userCount = Convert.ToInt32(await command.ExecuteScalarAsync());
+
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:147", message = "User count retrieved", data = new { userCount }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
                 
                 if (userCount == 0)
                 {
+                    // #region agent log
+                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:151", message = "No users found, creating Default user", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                    // #endregion
+
                     logger?.LogInformation("Миграция данных: создание пользователя Default");
                     
                     var userService = _serviceProvider?.GetService<Services.IUserService>();
@@ -216,11 +233,24 @@ namespace CheckClock
                     {
                         try
                         {
+                            // #region agent log
+                            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:159", message = "Before CreateUserAsync via service", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                            // #endregion
+
                             await userService.CreateUserAsync("Default", "");
+
+                            // #region agent log
+                            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:165", message = "CreateUserAsync via service succeeded", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                            // #endregion
+
                             logger?.LogInformation("Пользователь Default создан");
                         }
-                        catch
+                        catch (Exception ex)
                         {
+                            // #region agent log
+                            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:171", message = "CreateUserAsync via service failed, creating directly", data = new { ex = ex.ToString(), message = ex.Message }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                            // #endregion
+
                             logger?.LogWarning("Не удалось создать пользователя Default через сервис, создаем напрямую");
                             var defaultUser = new Models.User
                             {

@@ -26,7 +26,26 @@ namespace CheckClock.Services
             _logger = logger;
         }
 
-        public bool IsAuthenticated => _userContext.CurrentUser != null;
+        public bool IsAuthenticated
+        {
+            get
+            {
+                // #region agent log
+                try
+                {
+                    var currentUser = _userContext.CurrentUser;
+                    var isAuth = currentUser != null;
+                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "C", location = "AuthService.cs:29", message = "IsAuthenticated getter", data = new { isAuthenticated = isAuth, currentUserIsNull = currentUser == null, currentUserId = currentUser?.Id.ToString() }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                    return isAuth;
+                }
+                catch (Exception ex)
+                {
+                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "C", location = "AuthService.cs:29", message = "Exception in IsAuthenticated getter", data = new { ex = ex.ToString(), message = ex.Message }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                    return false;
+                }
+                // #endregion
+            }
+        }
 
         public User? CurrentUser => _userContext.CurrentUser;
 

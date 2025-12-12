@@ -29,14 +29,61 @@ namespace CheckClock
 
             _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
             
-            var authService = _serviceProvider.GetService<Services.IAuthService>();
-            if (authService != null && !authService.IsAuthenticated)
+            // #region agent log
+            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "C", location = "MainWindow.xaml.cs:30", message = "Before GetService IAuthService", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+            // #endregion
+
+            try
             {
-                ShowLoginPage();
+                var authService = _serviceProvider.GetService<Services.IAuthService>();
+
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "C", location = "MainWindow.xaml.cs:36", message = "AuthService retrieved", data = new { authServiceIsNull = authService == null }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
+
+                if (authService != null)
+                {
+                    // #region agent log
+                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "C", location = "MainWindow.xaml.cs:40", message = "Before IsAuthenticated check", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                    // #endregion
+
+                    var isAuthenticated = authService.IsAuthenticated;
+
+                    // #region agent log
+                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "C", location = "MainWindow.xaml.cs:46", message = "IsAuthenticated check result", data = new { isAuthenticated }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                    // #endregion
+
+                    if (!isAuthenticated)
+                    {
+                        // #region agent log
+                        System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "MainWindow.xaml.cs:50", message = "Calling ShowLoginPage", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                        // #endregion
+
+                        ShowLoginPage();
+                    }
+                    else
+                    {
+                        // #region agent log
+                        System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "MainWindow.xaml.cs:58", message = "Calling ShowMainContent", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                        // #endregion
+
+                        ShowMainContent();
+                    }
+                }
+                else
+                {
+                    // #region agent log
+                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "C", location = "MainWindow.xaml.cs:66", message = "AuthService is null, calling ShowMainContent", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                    // #endregion
+
+                    ShowMainContent();
+                }
             }
-            else
+            catch (Exception ex)
             {
-                ShowMainContent();
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "C", location = "MainWindow.xaml.cs:72", message = "Exception in auth check", data = new { ex = ex.ToString(), message = ex.Message }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
             }
 
             this.Closed += MainWindow_Closed;
@@ -48,16 +95,71 @@ namespace CheckClock
 
         public void ShowLoginPage()
         {
-            NavView.Visibility = Visibility.Collapsed;
-            var loginPage = _serviceProvider.GetRequiredService<Views.LoginPage>();
-            ContentFrame.Content = loginPage;
+            // #region agent log
+            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "MainWindow.xaml.cs:49", message = "ShowLoginPage entry", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+            // #endregion
+
+            try
+            {
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "MainWindow.xaml.cs:55", message = "Before GetRequiredService LoginPage", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
+
+                var loginPage = _serviceProvider.GetRequiredService<Views.LoginPage>();
+
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "MainWindow.xaml.cs:61", message = "LoginPage created", data = new { loginPageIsNull = loginPage == null }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
+
+                NavView.Visibility = Visibility.Collapsed;
+                LoginFrame.Visibility = Visibility.Visible;
+                LoginFrame.Content = loginPage;
+
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "MainWindow.xaml.cs:67", message = "LoginFrame.Content set, NavView hidden", data = new { loginFrameContent = LoginFrame.Content?.GetType().Name, navViewVisibility = NavView.Visibility.ToString(), loginFrameVisibility = LoginFrame.Visibility.ToString() }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
+
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "MainWindow.xaml.cs:72", message = "ShowLoginPage completed", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
+            }
+            catch (Exception ex)
+            {
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "MainWindow.xaml.cs:76", message = "Exception in ShowLoginPage", data = new { ex = ex.ToString(), message = ex.Message }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
+            }
         }
 
         public void ShowMainContent()
         {
-            NavView.Visibility = Visibility.Visible;
-            NavView.SelectedItem = HomeNavItem;
-            NavigateToPage("Home");
+            // #region agent log
+            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "MainWindow.xaml.cs:76", message = "ShowMainContent entry", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+            // #endregion
+
+            try
+            {
+                LoginFrame.Visibility = Visibility.Collapsed;
+                LoginFrame.Content = null;
+                NavView.Visibility = Visibility.Visible;
+                NavView.SelectedItem = HomeNavItem;
+
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "MainWindow.xaml.cs:84", message = "Before NavigateToPage Home", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
+
+                NavigateToPage("Home");
+
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "MainWindow.xaml.cs:88", message = "ShowMainContent completed", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
+            }
+            catch (Exception ex)
+            {
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "MainWindow.xaml.cs:93", message = "Exception in ShowMainContent", data = new { ex = ex.ToString(), message = ex.Message }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
+            }
         }
 
         private void MainWindow_Closed(object sender, WindowEventArgs args)
