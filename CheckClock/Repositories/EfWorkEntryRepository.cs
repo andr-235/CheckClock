@@ -18,13 +18,16 @@ namespace CheckClock.Repositories
         private readonly IDbContextFactory<CheckClockDbContext> _contextFactory;
         private readonly ILogger<EfWorkEntryRepository>? _logger;
         private readonly IRetryService? _retryService;
+        private readonly IUserContext _userContext;
 
         public EfWorkEntryRepository(
             IDbContextFactory<CheckClockDbContext> contextFactory,
+            IUserContext userContext,
             ILogger<EfWorkEntryRepository>? logger = null,
             IRetryService? retryService = null)
         {
             _contextFactory = contextFactory;
+            _userContext = userContext ?? throw new ArgumentNullException(nameof(userContext));
             _logger = logger;
             _retryService = retryService;
         }
@@ -42,17 +45,29 @@ namespace CheckClock.Repositories
                     {
                         await using var context = await _contextFactory.CreateDbContextAsync();
                         
+                        var userId = _userContext.CurrentUserId;
+                        if (!userId.HasValue)
+                        {
+                            throw new InvalidOperationException("Пользователь не авторизован");
+                        }
+
                         var existing = await context.WorkEntries.FindAsync(new object[] { entry.Id }, ct);
                         if (existing != null)
                         {
+                            if (existing.UserId != userId.Value)
+                            {
+                                throw new UnauthorizedAccessException("Нет доступа к этой записи");
+                            }
                             existing.Date = entry.Date;
                             existing.Start = entry.Start;
                             existing.End = entry.End;
                             existing.Note = entry.Note;
+                            existing.Category = entry.Category;
                             context.WorkEntries.Update(existing);
                         }
                         else
                         {
+                            entry.UserId = userId.Value;
                             await context.WorkEntries.AddAsync(entry, ct);
                         }
 
@@ -63,17 +78,29 @@ namespace CheckClock.Repositories
                 {
                     await using var context = await _contextFactory.CreateDbContextAsync();
                     
+                    var userId = _userContext.CurrentUserId;
+                    if (!userId.HasValue)
+                    {
+                        throw new InvalidOperationException("Пользователь не авторизован");
+                    }
+
                     var existing = await context.WorkEntries.FindAsync(new object[] { entry.Id }, cancellationToken);
                     if (existing != null)
                     {
+                        if (existing.UserId != userId.Value)
+                        {
+                            throw new UnauthorizedAccessException("Нет доступа к этой записи");
+                        }
                         existing.Date = entry.Date;
                         existing.Start = entry.Start;
                         existing.End = entry.End;
                         existing.Note = entry.Note;
+                        existing.Category = entry.Category;
                         context.WorkEntries.Update(existing);
                     }
                     else
                     {
+                        entry.UserId = userId.Value;
                         await context.WorkEntries.AddAsync(entry, cancellationToken);
                     }
 
@@ -123,9 +150,15 @@ namespace CheckClock.Repositories
                 }
                 // #endregion
                 
+                var userId = _userContext.CurrentUserId;
+                if (!userId.HasValue)
+                {
+                    return new List<WorkEntry>();
+                }
+
                 var query = context.WorkEntries
                     .AsNoTracking()
-                    .Where(e => e.Date.Date == date.Date)
+                    .Where(e => e.Date.Date == date.Date && e.UserId == userId.Value)
                     .OrderBy(e => e.Start)
                     .Select(e => new WorkEntry
                     {
@@ -134,7 +167,8 @@ namespace CheckClock.Repositories
                         Start = e.Start,
                         End = e.End,
                         Note = e.Note,
-                        Category = e.Category
+                        Category = e.Category,
+                        UserId = e.UserId
                     });
                 
                 // #region agent log
@@ -168,9 +202,15 @@ namespace CheckClock.Repositories
             {
                 await using var context = await _contextFactory.CreateDbContextAsync();
                 
+                var userId = _userContext.CurrentUserId;
+                if (!userId.HasValue)
+                {
+                    return new List<WorkEntry>();
+                }
+
                 var query = context.WorkEntries
                     .AsNoTracking()
-                    .Where(e => e.Date.Date >= from.Date && e.Date.Date <= to.Date)
+                    .Where(e => e.Date.Date >= from.Date && e.Date.Date <= to.Date && e.UserId == userId.Value)
                     .OrderBy(e => e.Date)
                     .ThenBy(e => e.Start)
                     .Select(e => new WorkEntry
@@ -180,7 +220,8 @@ namespace CheckClock.Repositories
                         Start = e.Start,
                         End = e.End,
                         Note = e.Note,
-                        Category = e.Category
+                        Category = e.Category,
+                        UserId = e.UserId
                     });
                 
                 // #region agent log
@@ -209,9 +250,15 @@ namespace CheckClock.Repositories
         {
             await using var context = await _contextFactory.CreateDbContextAsync();
             
+            var userId = _userContext.CurrentUserId;
+            if (!userId.HasValue)
+            {
+                yield break;
+            }
+
             var orderedQuery = context.WorkEntries
                 .AsNoTracking()
-                .Where(e => e.Date.Date >= from.Date && e.Date.Date <= to.Date)
+                .Where(e => e.Date.Date >= from.Date && e.Date.Date <= to.Date && e.UserId == userId.Value)
                 .OrderBy(e => e.Date)
                 .ThenBy(e => e.Start)
                 .Select(e => new WorkEntry
@@ -220,7 +267,9 @@ namespace CheckClock.Repositories
                     Date = e.Date,
                     Start = e.Start,
                     End = e.End,
-                    Note = e.Note
+                    Note = e.Note,
+                    Category = e.Category,
+                    UserId = e.UserId
                 });
 
             IQueryable<WorkEntry> query = orderedQuery;
@@ -251,9 +300,19 @@ namespace CheckClock.Repositories
                     {
                         await using var context = await _contextFactory.CreateDbContextAsync();
                         
+                        var userId = _userContext.CurrentUserId;
+                        if (!userId.HasValue)
+                        {
+                            throw new InvalidOperationException("Пользователь не авторизован");
+                        }
+
                         var entry = await context.WorkEntries.FindAsync(new object[] { id }, ct);
                         if (entry != null)
                         {
+                            if (entry.UserId != userId.Value)
+                            {
+                                throw new UnauthorizedAccessException("Нет доступа к этой записи");
+                            }
                             context.WorkEntries.Remove(entry);
                             await context.SaveChangesAsync(ct);
                         }
@@ -263,9 +322,19 @@ namespace CheckClock.Repositories
                 {
                     await using var context = await _contextFactory.CreateDbContextAsync();
                     
+                    var userId = _userContext.CurrentUserId;
+                    if (!userId.HasValue)
+                    {
+                        throw new InvalidOperationException("Пользователь не авторизован");
+                    }
+
                     var entry = await context.WorkEntries.FindAsync(new object[] { id }, cancellationToken);
                     if (entry != null)
                     {
+                        if (entry.UserId != userId.Value)
+                        {
+                            throw new UnauthorizedAccessException("Нет доступа к этой записи");
+                        }
                         context.WorkEntries.Remove(entry);
                         await context.SaveChangesAsync(cancellationToken);
                     }

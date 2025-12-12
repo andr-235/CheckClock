@@ -29,14 +29,42 @@ namespace CheckClock
 
             _serviceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
             
-            NavView.SelectedItem = HomeNavItem;
-            NavigateToPage("Home");
+            var authService = _serviceProvider.GetService<Services.IAuthService>();
+            if (authService != null && !authService.IsAuthenticated)
+            {
+                ShowLoginPage();
+            }
+            else
+            {
+                ShowMainContent();
+            }
 
             this.Closed += MainWindow_Closed;
 
             // #region agent log
             System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "G", location = "MainWindow.xaml.cs:28", message = "MainWindow constructor exit", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
             // #endregion
+        }
+
+        public void ShowLoginPage()
+        {
+            NavView.Visibility = Visibility.Collapsed;
+            var loginPage = _serviceProvider.GetRequiredService<Views.LoginPage>();
+            ContentFrame.Content = loginPage;
+        }
+
+        public void ShowMainContent()
+        {
+            NavView.Visibility = Visibility.Visible;
+            NavView.SelectedItem = HomeNavItem;
+            NavigateToPage("Home");
+        }
+
+        public void ShowLoginPage()
+        {
+            NavView.Visibility = Visibility.Collapsed;
+            var loginPage = _serviceProvider.GetRequiredService<Views.LoginPage>();
+            ContentFrame.Content = loginPage;
         }
 
         private void MainWindow_Closed(object sender, WindowEventArgs args)

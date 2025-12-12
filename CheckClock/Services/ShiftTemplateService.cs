@@ -21,13 +21,16 @@ namespace CheckClock.Services
     public class ShiftTemplateService : IShiftTemplateService
     {
         private readonly IDbContextFactory<CheckClockDbContext> _contextFactory;
+        private readonly IUserContext _userContext;
         private readonly ILogger<ShiftTemplateService>? _logger;
 
         public ShiftTemplateService(
             IDbContextFactory<CheckClockDbContext> contextFactory,
+            IUserContext userContext,
             ILogger<ShiftTemplateService>? logger = null)
         {
             _contextFactory = contextFactory ?? throw new ArgumentNullException(nameof(contextFactory));
+            _userContext = userContext ?? throw new ArgumentNullException(nameof(userContext));
             _logger = logger;
         }
 
@@ -35,8 +38,15 @@ namespace CheckClock.Services
         {
             try
             {
+                var userId = _userContext.CurrentUserId;
+                if (!userId.HasValue)
+                {
+                    return new List<ShiftTemplate>();
+                }
+
                 await using var context = await _contextFactory.CreateDbContextAsync();
                 return await context.ShiftTemplates
+                    .Where(t => t.UserId == userId.Value)
                     .OrderBy(t => t.Name)
                     .ToListAsync(cancellationToken);
             }
@@ -51,8 +61,19 @@ namespace CheckClock.Services
         {
             try
             {
+                var userId = _userContext.CurrentUserId;
+                if (!userId.HasValue)
+                {
+                    return null;
+                }
+
                 await using var context = await _contextFactory.CreateDbContextAsync();
-                return await context.ShiftTemplates.FindAsync(new object[] { id }, cancellationToken);
+                var template = await context.ShiftTemplates.FindAsync(new object[] { id }, cancellationToken);
+                if (template != null && template.UserId != userId.Value)
+                {
+                    return null;
+                }
+                return template;
             }
             catch (Exception ex)
             {
@@ -65,11 +86,21 @@ namespace CheckClock.Services
         {
             try
             {
+                var userId = _userContext.CurrentUserId;
+                if (!userId.HasValue)
+                {
+                    throw new InvalidOperationException("Пользователь не авторизован");
+                }
+
                 await using var context = await _contextFactory.CreateDbContextAsync();
                 
                 var existing = await context.ShiftTemplates.FindAsync(new object[] { template.Id }, cancellationToken);
                 if (existing != null)
                 {
+                    if (existing.UserId != userId.Value)
+                    {
+                        throw new UnauthorizedAccessException("Нет доступа к этому шаблону");
+                    }
                     existing.Name = template.Name;
                     existing.Start = template.Start;
                     existing.End = template.End;
@@ -78,6 +109,7 @@ namespace CheckClock.Services
                 }
                 else
                 {
+                    template.UserId = userId.Value;
                     await context.ShiftTemplates.AddAsync(template, cancellationToken);
                 }
 
@@ -94,10 +126,20 @@ namespace CheckClock.Services
         {
             try
             {
+                var userId = _userContext.CurrentUserId;
+                if (!userId.HasValue)
+                {
+                    throw new InvalidOperationException("Пользователь не авторизован");
+                }
+
                 await using var context = await _contextFactory.CreateDbContextAsync();
                 var template = await context.ShiftTemplates.FindAsync(new object[] { id }, cancellationToken);
                 if (template != null)
                 {
+                    if (template.UserId != userId.Value)
+                    {
+                        throw new UnauthorizedAccessException("Нет доступа к этому шаблону");
+                    }
                     context.ShiftTemplates.Remove(template);
                     await context.SaveChangesAsync(cancellationToken);
                 }

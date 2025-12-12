@@ -53,13 +53,15 @@ namespace CheckClock.Services
                     .EnableSensitiveDataLogging(false));
 
             services.AddSingleton<IUnitOfWorkFactory, UnitOfWorkFactory>();
+            services.AddSingleton<IUserContext, UserContext>();
             
             services.AddScoped<IWorkEntryRepository>(sp =>
             {
                 var contextFactory = sp.GetRequiredService<IDbContextFactory<CheckClockDbContext>>();
+                var userContext = sp.GetRequiredService<IUserContext>();
                 var logger = sp.GetService<ILogger<EfWorkEntryRepository>>();
                 var retryService = sp.GetService<IRetryService>();
-                return new EfWorkEntryRepository(contextFactory, logger, retryService);
+                return new EfWorkEntryRepository(contextFactory, userContext, logger, retryService);
             });
             
             services.AddSingleton<ICacheService, CacheService>();
@@ -80,17 +82,59 @@ namespace CheckClock.Services
             services.AddSingleton<INotificationService, NotificationService>();
             services.AddTransient<IImportService, ImportService>();
             services.AddScoped<IDutyCalculationService, DutyCalculationService>();
-            services.AddScoped<IShiftTemplateService, ShiftTemplateService>();
+            services.AddScoped<IShiftTemplateService>(sp =>
+            {
+                var contextFactory = sp.GetRequiredService<IDbContextFactory<CheckClockDbContext>>();
+                var userContext = sp.GetRequiredService<IUserContext>();
+                var logger = sp.GetService<ILogger<ShiftTemplateService>>();
+                return new ShiftTemplateService(contextFactory, userContext, logger);
+            });
+            
+            services.AddScoped<IAuthService>(sp =>
+            {
+                var contextFactory = sp.GetRequiredService<IDbContextFactory<CheckClockDbContext>>();
+                var userContext = sp.GetRequiredService<IUserContext>();
+                var logger = sp.GetService<ILogger<AuthService>>();
+                return new AuthService(contextFactory, userContext, logger);
+            });
+            
+            services.AddScoped<IUserService>(sp =>
+            {
+                var contextFactory = sp.GetRequiredService<IDbContextFactory<CheckClockDbContext>>();
+                var logger = sp.GetService<ILogger<UserService>>();
+                return new UserService(contextFactory, logger);
+            });
             
             services.AddTransient<MainViewModel>();
             services.AddTransient<StatisticsViewModel>();
-            services.AddTransient<SettingsViewModel>();
+            services.AddTransient<SettingsViewModel>(sp =>
+            {
+                var logger = sp.GetService<ILogger<ViewModels.SettingsViewModel>>();
+                var backupService = sp.GetService<IBackupService>();
+                var errorHandlingService = sp.GetService<IErrorHandlingService>();
+                var configurationService = sp.GetService<IConfigurationService>();
+                var authService = sp.GetService<IAuthService>();
+                return new ViewModels.SettingsViewModel(logger, backupService, errorHandlingService, configurationService, authService);
+            });
             services.AddTransient<ShiftTemplatesViewModel>();
+            services.AddTransient<ViewModels.LoginViewModel>(sp =>
+            {
+                var authService = sp.GetRequiredService<IAuthService>();
+                var logger = sp.GetService<ILogger<ViewModels.LoginViewModel>>();
+                return new ViewModels.LoginViewModel(authService, logger);
+            });
             
             services.AddTransient<Views.HomePage>();
             services.AddTransient<Views.StatisticsPage>();
             services.AddTransient<Views.SettingsPage>();
             services.AddTransient<Views.ShiftTemplatesPage>();
+            services.AddTransient<Views.LoginPage>(sp =>
+            {
+                var authService = sp.GetRequiredService<IAuthService>();
+                var logger = sp.GetService<ILogger<ViewModels.LoginViewModel>>();
+                var viewModel = new ViewModels.LoginViewModel(authService, logger);
+                return new Views.LoginPage(viewModel);
+            });
             
             services.AddTransient<MainWindow>(sp => new MainWindow(sp));
 

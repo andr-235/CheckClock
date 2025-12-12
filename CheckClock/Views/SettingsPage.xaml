@@ -126,6 +126,27 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
+
+                <Border
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    CornerRadius="8"
+                    Padding="24">
+                    <StackPanel Spacing="16">
+                        <TextBlock
+                            Text="Учетная запись"
+                            Style="{ThemeResource SubtitleTextBlockStyle}" />
+
+                        <TextBlock>
+                            <Run Text="Текущий пользователь: " />
+                            <Run Text="{Binding CurrentUsername, Mode=OneWay}" FontWeight="SemiBold" />
+                        </TextBlock>
+
+                        <Button
+                            Content="Выйти из аккаунта"
+                            Command="{Binding LogoutCommand}"
+                            HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
     </Grid>

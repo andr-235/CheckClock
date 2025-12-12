@@ -12,6 +12,17 @@ namespace CheckClock.Views
             InitializeComponent();
             ViewModel = viewModel;
             DataContext = ViewModel;
+            
+            ViewModel.LogoutRequested += ViewModel_LogoutRequested;
+        }
+
+        private void ViewModel_LogoutRequested(object? sender, EventArgs e)
+        {
+            var mainWindow = App.GetService<MainWindow>();
+            if (mainWindow != null)
+            {
+                mainWindow.ShowLoginPage();
+            }
         }
     }
 }

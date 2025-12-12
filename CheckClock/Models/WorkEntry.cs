@@ -138,6 +138,11 @@ namespace CheckClock.Models
         /// Уникальный идентификатор записи (для обновления/удаления)
         /// </summary>
         public Guid Id { get; set; } = Guid.NewGuid();
+
+        /// <summary>
+        /// Идентификатор пользователя, которому принадлежит запись
+        /// </summary>
+        public Guid UserId { get; set; }
     }
 
     /// <summary>

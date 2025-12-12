@@ -40,6 +40,11 @@ namespace CheckClock.Models
         /// Указывает, является ли шаблон суточной сменой
         /// </summary>
         public bool IsOvernight => End < Start;
+
+        /// <summary>
+        /// Идентификатор пользователя, которому принадлежит шаблон
+        /// </summary>
+        public Guid UserId { get; set; }
     }
 }
 

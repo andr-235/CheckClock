@@ -3,11 +3,13 @@ using System.Data.Common;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.UI.Xaml;
 using CheckClock.Services;
+using CheckClock.Models;
 
 namespace CheckClock
 {
@@ -109,6 +111,8 @@ namespace CheckClock
                         command.CommandText = "ALTER TABLE WorkEntries ADD COLUMN Category TEXT NOT NULL DEFAULT 'Дежурство'";
                         await command.ExecuteNonQueryAsync();
                     }
+
+                    await MigrateToMultiUserAsync(context, command);
                     connection.Close();
                 }
             }
@@ -126,6 +130,64 @@ namespace CheckClock
             {
                 _window = mainWindow;
                 _window.Activate();
+            }
+        }
+
+        private async Task MigrateToMultiUserAsync(Data.CheckClockDbContext context, DbCommand command)
+        {
+            try
+            {
+                var logger = _serviceProvider?.GetService<Microsoft.Extensions.Logging.ILogger<App>>();
+                
+                command.CommandText = "SELECT COUNT(*) FROM Users";
+                var userCount = Convert.ToInt32(await command.ExecuteScalarAsync());
+                
+                if (userCount == 0)
+                {
+                    logger?.LogInformation("Миграция данных: создание пользователя Default");
+                    
+                    var userService = _serviceProvider?.GetService<Services.IUserService>();
+                    if (userService != null)
+                    {
+                        try
+                        {
+                            await userService.CreateUserAsync("Default", "");
+                            logger?.LogInformation("Пользователь Default создан");
+                        }
+                        catch
+                        {
+                            logger?.LogWarning("Не удалось создать пользователя Default через сервис, создаем напрямую");
+                            var defaultUser = new Models.User
+                            {
+                                Id = Guid.NewGuid(),
+                                Username = "Default",
+                                PasswordHash = "",
+                                CreatedAt = DateTime.UtcNow
+                            };
+                            context.Users.Add(defaultUser);
+                            await context.SaveChangesAsync();
+                        }
+                    }
+
+                    var defaultUserFromDb = await context.Users.FirstOrDefaultAsync(u => u.Username == "Default");
+                    if (defaultUserFromDb != null)
+                    {
+                        var defaultUserId = defaultUserFromDb.Id.ToString();
+                        
+                        command.CommandText = $"UPDATE WorkEntries SET UserId = '{defaultUserId}' WHERE UserId = '' OR UserId IS NULL";
+                        var workEntriesUpdated = await command.ExecuteNonQueryAsync();
+                        logger?.LogInformation("Обновлено записей WorkEntries: {Count}", workEntriesUpdated);
+
+                        command.CommandText = $"UPDATE ShiftTemplates SET UserId = '{defaultUserId}' WHERE UserId = '' OR UserId IS NULL";
+                        var templatesUpdated = await command.ExecuteNonQueryAsync();
+                        logger?.LogInformation("Обновлено шаблонов ShiftTemplates: {Count}", templatesUpdated);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                var logger = _serviceProvider?.GetService<Microsoft.Extensions.Logging.ILogger<App>>();
+                logger?.LogError(ex, "Ошибка при миграции данных для многопользовательского режима");
             }
         }
     }

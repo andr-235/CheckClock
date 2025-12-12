@@ -16,6 +16,7 @@ namespace CheckClock.ViewModels
         private readonly IBackupService? _backupService;
         private readonly IErrorHandlingService? _errorHandlingService;
         private readonly IConfigurationService? _configurationService;
+        private readonly IAuthService? _authService;
         private bool _autoBackupEnabled;
         private int _autoBackupDays;
         private TimeSpan? _dailyWorkHours;
@@ -30,16 +31,19 @@ namespace CheckClock.ViewModels
             ILogger<SettingsViewModel>? logger = null,
             IBackupService? backupService = null,
             IErrorHandlingService? errorHandlingService = null,
-            IConfigurationService? configurationService = null)
+            IConfigurationService? configurationService = null,
+            IAuthService? authService = null)
         {
             _logger = logger;
             _backupService = backupService;
             _errorHandlingService = errorHandlingService;
             _configurationService = configurationService;
+            _authService = authService;
             LoadSettings();
 
             CreateBackupCommand = new AsyncRelayCommand(CreateBackupAsync);
             RestoreBackupCommand = new AsyncRelayCommand(RestoreBackupAsync);
+            LogoutCommand = new AsyncRelayCommand(LogoutAsync);
         }
 
         public bool AutoBackupEnabled
@@ -156,6 +160,11 @@ namespace CheckClock.ViewModels
 
         public ICommand CreateBackupCommand { get; }
         public ICommand RestoreBackupCommand { get; }
+        public ICommand LogoutCommand { get; }
+
+        public string? CurrentUsername => _authService?.CurrentUser?.Username;
+
+        public event EventHandler? LogoutRequested;
 
         private void LoadSettings()
         {
@@ -283,6 +292,15 @@ namespace CheckClock.ViewModels
             else
             {
                 await _backupService.RestoreBackupAsync(filePath, CancellationToken.None);
+            }
+        }
+
+        private async Task LogoutAsync()
+        {
+            if (_authService != null)
+            {
+                await _authService.LogoutAsync();
+                LogoutRequested?.Invoke(this, EventArgs.Empty);
             }
         }
     }
