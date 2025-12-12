@@ -66,59 +66,61 @@ namespace CheckClock
 
         protected override async void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
         {
-            // #region agent log
-            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "A", location = "App.xaml.cs:67", message = "OnLaunched entry", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-            // #endregion
-
             try
             {
-                // #region agent log
-                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "A", location = "App.xaml.cs:71", message = "Before LoadSettingsAsync", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                // #endregion
-
                 var configService = _serviceProvider?.GetService<IConfigurationService>();
                 if (configService != null)
                 {
                     await configService.LoadSettingsAsync();
                 }
-
-                // #region agent log
-                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "A", location = "App.xaml.cs:77", message = "After LoadSettingsAsync", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                // #endregion
             }
             catch (Exception ex)
             {
-                // #region agent log
-                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "A", location = "App.xaml.cs:81", message = "Exception in LoadSettingsAsync", data = new { ex = ex.ToString(), message = ex.Message }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                // #endregion
                 var logger = _serviceProvider?.GetService<Microsoft.Extensions.Logging.ILogger<App>>();
                 logger?.LogError(ex, "Ошибка при загрузке настроек");
             }
 
             try
             {
-                // #region agent log
-                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:88", message = "Before database migration", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                // #endregion
-
                 var contextFactory = _serviceProvider?.GetRequiredService<IDbContextFactory<Data.CheckClockDbContext>>();
                 if (contextFactory != null)
                 {
                     await using var context = await contextFactory.CreateDbContextAsync();
 
-                    // #region agent log
-                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:95", message = "Before MigrateAsync", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                    // #endregion
-
                     await context.Database.MigrateAsync();
-
-                    // #region agent log
-                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:99", message = "After MigrateAsync", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                    // #endregion
                     
                     // Проверка и добавление колонки Category, если её нет
                     var connection = context.Database.GetDbConnection();
                     await connection.OpenAsync();
+                    
+                    // Проверка существования таблицы Users
+                    try
+                    {
+                        using var checkCommand = connection.CreateCommand();
+                        checkCommand.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='Users'";
+                        var tableExists = await checkCommand.ExecuteScalarAsync();
+                        
+                        if (tableExists == null)
+                        {
+                            // Создаем таблицу Users вручную
+                            checkCommand.CommandText = @"CREATE TABLE IF NOT EXISTS Users (
+                                Id TEXT(36) NOT NULL PRIMARY KEY,
+                                Username TEXT NOT NULL,
+                                PasswordHash TEXT NOT NULL,
+                                CreatedAt TEXT NOT NULL,
+                                LastLoginAt TEXT NULL
+                            )";
+                            await checkCommand.ExecuteNonQueryAsync();
+
+                            checkCommand.CommandText = "CREATE UNIQUE INDEX IF NOT EXISTS IX_Users_Username ON Users(Username)";
+                            await checkCommand.ExecuteNonQueryAsync();
+                        }
+                    }
+                    catch (Exception checkEx)
+                    {
+                        // Игнорируем ошибки проверки/создания таблицы Users
+                    }
+                    
                     using var command = connection.CreateCommand();
                     command.CommandText = "PRAGMA table_info(WorkEntries)";
                     using var reader = await command.ExecuteReaderAsync();
@@ -140,15 +142,56 @@ namespace CheckClock
                         await command.ExecuteNonQueryAsync();
                     }
 
-                    // #region agent log
-                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:115", message = "Before MigrateToMultiUserAsync", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                    // #endregion
+                    // Проверка и добавление колонки UserId в WorkEntries
+                    command.CommandText = "PRAGMA table_info(WorkEntries)";
+                    using var readerWorkEntries = await command.ExecuteReaderAsync();
+                    var hasUserIdInWorkEntries = false;
+                    while (await readerWorkEntries.ReadAsync())
+                    {
+                        var colName = readerWorkEntries.GetString(1);
+                        if (colName == "UserId")
+                        {
+                            hasUserIdInWorkEntries = true;
+                            break;
+                        }
+                    }
+                    readerWorkEntries.Close();
+                    
+                    if (!hasUserIdInWorkEntries)
+                    {
+                        command.CommandText = "ALTER TABLE WorkEntries ADD COLUMN UserId TEXT NOT NULL DEFAULT ''";
+                        await command.ExecuteNonQueryAsync();
+                    }
+
+                    // Проверка существования таблицы ShiftTemplates
+                    command.CommandText = "SELECT name FROM sqlite_master WHERE type='table' AND name='ShiftTemplates'";
+                    var shiftTemplatesTableExists = await command.ExecuteScalarAsync();
+                    
+                    if (shiftTemplatesTableExists != null)
+                    {
+                        // Проверка и добавление колонки UserId в ShiftTemplates
+                        command.CommandText = "PRAGMA table_info(ShiftTemplates)";
+                        using var readerShiftTemplates = await command.ExecuteReaderAsync();
+                        var hasUserIdInShiftTemplates = false;
+                        while (await readerShiftTemplates.ReadAsync())
+                        {
+                            var colName = readerShiftTemplates.GetString(1);
+                            if (colName == "UserId")
+                            {
+                                hasUserIdInShiftTemplates = true;
+                                break;
+                            }
+                        }
+                        readerShiftTemplates.Close();
+                        
+                        if (!hasUserIdInShiftTemplates)
+                        {
+                            command.CommandText = "ALTER TABLE ShiftTemplates ADD COLUMN UserId TEXT NOT NULL DEFAULT ''";
+                            await command.ExecuteNonQueryAsync();
+                        }
+                    }
 
                     await MigrateToMultiUserAsync(context, command);
-
-                    // #region agent log
-                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:121", message = "After MigrateToMultiUserAsync", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                    // #endregion
 
                     connection.Close();
                 }
@@ -264,14 +307,31 @@ namespace CheckClock
                         }
                     }
 
+                    // #region agent log
+                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:172", message = "Before FirstOrDefaultAsync Default user", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                    // #endregion
+
                     var defaultUserFromDb = await context.Users.FirstOrDefaultAsync(u => u.Username == "Default");
+
+                    // #region agent log
+                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:177", message = "Default user check result", data = new { defaultUserIsNull = defaultUserFromDb == null, defaultUserId = defaultUserFromDb?.Id.ToString(), defaultUsername = defaultUserFromDb?.Username }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                    // #endregion
+
                     if (defaultUserFromDb != null)
                     {
                         var defaultUserId = defaultUserFromDb.Id.ToString();
                         
+                        // #region agent log
+                        System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:184", message = "Before updating WorkEntries", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                        // #endregion
+
                         command.CommandText = $"UPDATE WorkEntries SET UserId = '{defaultUserId}' WHERE UserId = '' OR UserId IS NULL";
                         var workEntriesUpdated = await command.ExecuteNonQueryAsync();
                         logger?.LogInformation("Обновлено записей WorkEntries: {Count}", workEntriesUpdated);
+
+                        // #region agent log
+                        System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:192", message = "Before updating ShiftTemplates", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                        // #endregion
 
                         command.CommandText = $"UPDATE ShiftTemplates SET UserId = '{defaultUserId}' WHERE UserId = '' OR UserId IS NULL";
                         var templatesUpdated = await command.ExecuteNonQueryAsync();

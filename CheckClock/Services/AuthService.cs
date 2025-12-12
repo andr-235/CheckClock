@@ -26,26 +26,7 @@ namespace CheckClock.Services
             _logger = logger;
         }
 
-        public bool IsAuthenticated
-        {
-            get
-            {
-                // #region agent log
-                try
-                {
-                    var currentUser = _userContext.CurrentUser;
-                    var isAuth = currentUser != null;
-                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "C", location = "AuthService.cs:29", message = "IsAuthenticated getter", data = new { isAuthenticated = isAuth, currentUserIsNull = currentUser == null, currentUserId = currentUser?.Id.ToString() }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                    return isAuth;
-                }
-                catch (Exception ex)
-                {
-                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "C", location = "AuthService.cs:29", message = "Exception in IsAuthenticated getter", data = new { ex = ex.ToString(), message = ex.Message }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                    return false;
-                }
-                // #endregion
-            }
-        }
+        public bool IsAuthenticated => _userContext.CurrentUser != null;
 
         public User? CurrentUser => _userContext.CurrentUser;
 
@@ -66,6 +47,7 @@ namespace CheckClock.Services
             try
             {
                 await using var context = await _contextFactory.CreateDbContextAsync();
+
                 var user = await context.Users
                     .FirstOrDefaultAsync(u => u.Username == username);
 
@@ -87,16 +69,22 @@ namespace CheckClock.Services
                         return false;
                     }
                 }
-                else if (!VerifyPassword(password, user.PasswordHash))
+                else
                 {
-                    _logger?.LogWarning("Неверный пароль для пользователя: {Username}", username);
-                    return false;
+                    var passwordValid = VerifyPassword(password, user.PasswordHash);
+
+                    if (!passwordValid)
+                    {
+                        _logger?.LogWarning("Неверный пароль для пользователя: {Username}", username);
+                        return false;
+                    }
                 }
 
                 user.LastLoginAt = DateTime.UtcNow;
                 await context.SaveChangesAsync();
 
                 _userContext.SetUser(user);
+
                 _logger?.LogInformation("Пользователь успешно вошел: {Username}", username);
                 return true;
             }
@@ -138,7 +126,8 @@ namespace CheckClock.Services
             try
             {
                 await using var context = await _contextFactory.CreateDbContextAsync();
-                
+
+                // Проверяем существование пользователя с учетом регистра (case-sensitive)
                 var existingUser = await context.Users
                     .FirstOrDefaultAsync(u => u.Username == username);
 

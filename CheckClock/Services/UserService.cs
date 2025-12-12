@@ -26,6 +26,10 @@ namespace CheckClock.Services
 
         public async Task<User> CreateUserAsync(string username, string password)
         {
+            // #region agent log
+            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "F", location = "UserService.cs:27", message = "CreateUserAsync entry", data = new { username }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+            // #endregion
+
             if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
             {
                 throw new ArgumentException("Имя пользователя и пароль не могут быть пустыми");
@@ -36,13 +40,40 @@ namespace CheckClock.Services
                 throw new ArgumentException("Пароль должен содержать минимум 6 символов");
             }
 
+            // #region agent log
+            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "F", location = "UserService.cs:39", message = "Before CreateDbContextAsync", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+            // #endregion
+
             await using var context = await _contextFactory.CreateDbContextAsync();
             
+            // #region agent log
+            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "F", location = "UserService.cs:43", message = "Before checking existing user", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+            // #endregion
+
+            var allUsers = await context.Users.ToListAsync();
+            
+            // #region agent log
+            var usernames = new System.Collections.Generic.List<string>();
+            foreach (var u in allUsers)
+            {
+                usernames.Add(u.Username);
+            }
+            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "F", location = "UserService.cs:47", message = "All users in DB", data = new { userCount = allUsers.Count, usernames = usernames.ToArray() }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+            // #endregion
+
             var existingUser = await context.Users
                 .FirstOrDefaultAsync(u => u.Username == username);
 
+            // #region agent log
+            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "F", location = "UserService.cs:52", message = "Existing user check result", data = new { existingUserIsNull = existingUser == null, existingUsername = existingUser?.Username }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+            // #endregion
+
             if (existingUser != null)
             {
+                // #region agent log
+                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "F", location = "UserService.cs:57", message = "User already exists, throwing exception", data = new { existingUserId = existingUser.Id.ToString(), existingUsername = existingUser.Username }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+                // #endregion
+
                 throw new InvalidOperationException($"Пользователь с именем '{username}' уже существует");
             }
 
@@ -54,8 +85,21 @@ namespace CheckClock.Services
                 CreatedAt = DateTime.UtcNow
             };
 
+            // #region agent log
+            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "F", location = "UserService.cs:65", message = "Before AddAsync", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+            // #endregion
+
             await context.Users.AddAsync(user);
+
+            // #region agent log
+            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "F", location = "UserService.cs:70", message = "Before SaveChangesAsync", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+            // #endregion
+
             await context.SaveChangesAsync();
+
+            // #region agent log
+            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "F", location = "UserService.cs:75", message = "User created successfully", data = new { userId = user.Id.ToString(), username = user.Username }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
+            // #endregion
 
             _logger?.LogInformation("Пользователь создан: {Username}", username);
             return user;

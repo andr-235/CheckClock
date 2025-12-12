@@ -136,7 +136,7 @@ namespace CheckClock.Services
                 return new Views.LoginPage(viewModel);
             });
             
-            services.AddTransient<MainWindow>(sp => new MainWindow(sp));
+            services.AddSingleton<MainWindow>(sp => new MainWindow(sp));
 
             return services;
         }

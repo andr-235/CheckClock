@@ -13,41 +13,15 @@ namespace CheckClock.Views
 
         public LoginPage(LoginViewModel viewModel)
         {
-            // #region agent log
-            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "LoginPage.xaml.cs:10", message = "LoginPage constructor entry", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-            // #endregion
+            InitializeComponent();
 
-            try
-            {
-                // #region agent log
-                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "LoginPage.xaml.cs:15", message = "Before InitializeComponent", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                // #endregion
-
-                InitializeComponent();
-
-                // #region agent log
-                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "LoginPage.xaml.cs:21", message = "After InitializeComponent", data = new { hasContent = Content != null }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                // #endregion
-
-                ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
-                DataContext = ViewModel;
-                
-                ViewModel.LoginSuccess += ViewModel_LoginSuccess;
-                ViewModel.PropertyChanged += ViewModel_PropertyChanged;
-                
-                UpdateUI();
-
-                // #region agent log
-                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "LoginPage.xaml.cs:33", message = "LoginPage constructor completed", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                // #endregion
-            }
-            catch (Exception ex)
-            {
-                // #region agent log
-                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "D", location = "LoginPage.xaml.cs:37", message = "Exception in LoginPage constructor", data = new { ex = ex.ToString(), message = ex.Message, stackTrace = ex.StackTrace }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                // #endregion
-                throw;
-            }
+            ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+            DataContext = ViewModel;
+            
+            ViewModel.LoginSuccess += ViewModel_LoginSuccess;
+            ViewModel.PropertyChanged += ViewModel_PropertyChanged;
+            
+            UpdateUI();
         }
 
         private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -92,7 +66,8 @@ namespace CheckClock.Views
                 SwitchModeButton.Content = "Нет аккаунта? Зарегистрироваться";
             }
 
-            ErrorMessageText.Visibility = string.IsNullOrEmpty(ViewModel.ErrorMessage) 
+            var errorMessageIsEmpty = string.IsNullOrEmpty(ViewModel.ErrorMessage);
+            ErrorMessageText.Visibility = errorMessageIsEmpty 
                 ? Visibility.Collapsed 
                 : Visibility.Visible;
 
@@ -109,10 +84,14 @@ namespace CheckClock.Views
 
         private void ViewModel_LoginSuccess(object? sender, EventArgs e)
         {
-            var mainWindow = App.GetService<MainWindow>();
-            if (mainWindow != null)
+            try
             {
-                mainWindow.ShowMainContent();
+                var mainWindow = App.GetService<MainWindow>();
+                mainWindow?.ShowMainContent();
+            }
+            catch
+            {
+                // Игнорируем ошибки получения MainWindow
             }
         }
 

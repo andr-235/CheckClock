@@ -107,7 +107,9 @@ namespace CheckClock.ViewModels
         private async System.Threading.Tasks.Task LoginAsync()
         {
             if (!CanLogin())
+            {
                 return;
+            }
 
             try
             {
@@ -115,6 +117,7 @@ namespace CheckClock.ViewModels
                 ErrorMessage = null;
 
                 var success = await _authService.LoginAsync(Username, Password);
+
                 if (success)
                 {
                     _logger?.LogInformation("Пользователь успешно вошел: {Username}", Username);
@@ -139,7 +142,9 @@ namespace CheckClock.ViewModels
         private async System.Threading.Tasks.Task RegisterAsync()
         {
             if (!CanRegister())
+            {
                 return;
+            }
 
             try
             {
@@ -147,18 +152,15 @@ namespace CheckClock.ViewModels
                 ErrorMessage = null;
 
                 var success = await _authService.RegisterAsync(Username, Password);
+
                 if (success)
                 {
                     _logger?.LogInformation("Пользователь зарегистрирован: {Username}", Username);
-                    var loginSuccess = await _authService.LoginAsync(Username, Password);
-                    if (loginSuccess)
-                    {
-                        LoginSuccess?.Invoke(this, EventArgs.Empty);
-                    }
-                    else
-                    {
-                        ErrorMessage = "Регистрация успешна, но вход не выполнен. Попробуйте войти вручную.";
-                    }
+                    
+                    var registeredUsername = Username;
+                    Password = string.Empty; // Очищаем пароль
+                    IsRegisterMode = false; // Переключаемся в режим входа
+                    ErrorMessage = $"Пользователь '{registeredUsername}' успешно создан. Теперь вы можете войти.";
                 }
                 else
                 {
