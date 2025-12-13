@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Data.Common;
 using System.IO;
 using System.Linq;
@@ -116,7 +117,7 @@ namespace CheckClock
                             await checkCommand.ExecuteNonQueryAsync();
                         }
                     }
-                    catch (Exception checkEx)
+                    catch
                     {
                         // Игнорируем ошибки проверки/создания таблицы Users
                     }
@@ -190,6 +191,23 @@ namespace CheckClock
                             await command.ExecuteNonQueryAsync();
                         }
                     }
+                    else
+                    {
+                        // Создание таблицы ShiftTemplates вручную
+                        command.CommandText = @"CREATE TABLE IF NOT EXISTS ShiftTemplates (
+                            Id TEXT(36) NOT NULL PRIMARY KEY,
+                            Name TEXT NOT NULL,
+                            Start TEXT NOT NULL,
+                            End TEXT NOT NULL,
+                            Category TEXT NOT NULL DEFAULT 'Дежурство',
+                            UserId TEXT NOT NULL DEFAULT ''
+                        )";
+                        await command.ExecuteNonQueryAsync();
+                        
+                        // Создание индекса для UserId
+                        command.CommandText = "CREATE INDEX IF NOT EXISTS IX_ShiftTemplates_UserId ON ShiftTemplates(UserId)";
+                        await command.ExecuteNonQueryAsync();
+                    }
 
                     await MigrateToMultiUserAsync(context, command);
 
@@ -198,46 +216,24 @@ namespace CheckClock
             }
             catch (Exception ex)
             {
-                // #region agent log
-                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:128", message = "Exception in database migration", data = new { ex = ex.ToString(), message = ex.Message, innerException = ex.InnerException?.ToString() }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                // #endregion
                 var logger = _serviceProvider?.GetService<Microsoft.Extensions.Logging.ILogger<App>>();
                 logger?.LogError(ex, "Ошибка при применении миграций БД");
             }
 
-            // #region agent log
-            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "E", location = "App.xaml.cs:135", message = "Before AutoBackupService start", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-            // #endregion
-
             var autoBackupService = _serviceProvider?.GetService<AutoBackupService>();
             autoBackupService?.Start();
-
-            // #region agent log
-            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "E", location = "App.xaml.cs:141", message = "Before MainWindow creation", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-            // #endregion
 
             try
             {
                 var mainWindow = _serviceProvider?.GetRequiredService<MainWindow>();
                 if (mainWindow != null)
                 {
-                    // #region agent log
-                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "E", location = "App.xaml.cs:148", message = "MainWindow created, before Activate", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                    // #endregion
-
                     _window = mainWindow;
                     _window.Activate();
-
-                    // #region agent log
-                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "E", location = "App.xaml.cs:154", message = "MainWindow activated", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                    // #endregion
                 }
             }
-            catch (Exception ex)
+            catch
             {
-                // #region agent log
-                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "E", location = "App.xaml.cs:160", message = "Exception in MainWindow creation/activation", data = new { ex = ex.ToString(), message = ex.Message }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                // #endregion
             }
         }
 
@@ -245,30 +241,13 @@ namespace CheckClock
         {
             try
             {
-                // #region agent log
-                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:136", message = "MigrateToMultiUserAsync entry", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                // #endregion
-
                 var logger = _serviceProvider?.GetService<Microsoft.Extensions.Logging.ILogger<App>>();
                 
                 command.CommandText = "SELECT COUNT(*) FROM Users";
-                
-                // #region agent log
-                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:143", message = "Before ExecuteScalarAsync for user count", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                // #endregion
-
                 var userCount = Convert.ToInt32(await command.ExecuteScalarAsync());
-
-                // #region agent log
-                System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:147", message = "User count retrieved", data = new { userCount }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                // #endregion
                 
                 if (userCount == 0)
                 {
-                    // #region agent log
-                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:151", message = "No users found, creating Default user", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                    // #endregion
-
                     logger?.LogInformation("Миграция данных: создание пользователя Default");
                     
                     var userService = _serviceProvider?.GetService<Services.IUserService>();
@@ -276,24 +255,11 @@ namespace CheckClock
                     {
                         try
                         {
-                            // #region agent log
-                            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:159", message = "Before CreateUserAsync via service", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                            // #endregion
-
                             await userService.CreateUserAsync("Default", "");
-
-                            // #region agent log
-                            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:165", message = "CreateUserAsync via service succeeded", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                            // #endregion
-
                             logger?.LogInformation("Пользователь Default создан");
                         }
-                        catch (Exception ex)
+                        catch
                         {
-                            // #region agent log
-                            System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:171", message = "CreateUserAsync via service failed, creating directly", data = new { ex = ex.ToString(), message = ex.Message }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                            // #endregion
-
                             logger?.LogWarning("Не удалось создать пользователя Default через сервис, создаем напрямую");
                             var defaultUser = new Models.User
                             {
@@ -307,31 +273,15 @@ namespace CheckClock
                         }
                     }
 
-                    // #region agent log
-                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:172", message = "Before FirstOrDefaultAsync Default user", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                    // #endregion
-
                     var defaultUserFromDb = await context.Users.FirstOrDefaultAsync(u => u.Username == "Default");
-
-                    // #region agent log
-                    System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:177", message = "Default user check result", data = new { defaultUserIsNull = defaultUserFromDb == null, defaultUserId = defaultUserFromDb?.Id.ToString(), defaultUsername = defaultUserFromDb?.Username }, timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                    // #endregion
 
                     if (defaultUserFromDb != null)
                     {
                         var defaultUserId = defaultUserFromDb.Id.ToString();
                         
-                        // #region agent log
-                        System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:184", message = "Before updating WorkEntries", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                        // #endregion
-
                         command.CommandText = $"UPDATE WorkEntries SET UserId = '{defaultUserId}' WHERE UserId = '' OR UserId IS NULL";
                         var workEntriesUpdated = await command.ExecuteNonQueryAsync();
                         logger?.LogInformation("Обновлено записей WorkEntries: {Count}", workEntriesUpdated);
-
-                        // #region agent log
-                        System.IO.File.AppendAllText(@"c:\Users\Andrey\source\repos\CheckClock\.cursor\debug.log", System.Text.Json.JsonSerializer.Serialize(new { sessionId = "debug-session", runId = "run1", hypothesisId = "B", location = "App.xaml.cs:192", message = "Before updating ShiftTemplates", timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }) + "\n");
-                        // #endregion
 
                         command.CommandText = $"UPDATE ShiftTemplates SET UserId = '{defaultUserId}' WHERE UserId = '' OR UserId IS NULL";
                         var templatesUpdated = await command.ExecuteNonQueryAsync();
